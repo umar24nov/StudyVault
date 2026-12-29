@@ -320,12 +320,18 @@ nav ul li a:hover, nav ul li button:hover { color: var(--text); }
 .seo-resource-links { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.5rem; }
 .seo-resource-links a { color: var(--accent); text-decoration: none; border: 1px solid var(--border); border-radius: 999px; padding: .55rem .9rem; font-size: .85rem; }
 .seo-resource-links a:hover { border-color: var(--accent); background: rgba(108,99,255,.08); }
-.seo-landing { max-width: 900px; margin: 4rem auto; padding: 0 1.5rem; }
-.seo-landing h1 { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 5vw, 3.4rem); margin: 0 0 1rem; }
-.seo-landing p { color: var(--muted); line-height: 1.75; }
+.seo-landing { position: relative; z-index: 1; width: min(100% - 2.5rem, 900px); margin: 3rem auto 5rem; }
+.seo-landing h1 { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.12; margin: .6rem 0 1.25rem; }
+.seo-landing p { color: var(--muted); line-height: 1.75; margin: 0 0 1rem; }
+.seo-landing .seo-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin: .5rem 0 1.5rem; padding: .8rem 1.25rem; border-radius: 10px; background: linear-gradient(135deg, var(--accent), #9b88ff); color: #fff; font-weight: 700; text-decoration: none; }
+.seo-landing .seo-cta:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .seo-landing h2 { font-family: 'Syne', sans-serif; margin-top: 2rem; }
 .seo-landing-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin-top: 1.5rem; }
 .seo-landing-links a { padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); text-decoration: none; }
+.seo-landing-links a:hover { border-color: var(--accent); }
+.seo-footer { position: relative; z-index: 1; padding: 1.5rem max(1.25rem, calc((100% - 1100px) / 2)); border-top: 1px solid var(--border); background: var(--surface); color: var(--muted); line-height: 1.8; }
+.seo-footer a { color: var(--muted); text-decoration: none; }
+.seo-footer a:hover { color: var(--text); }
 
 /* ── FOOTER ──────────────────────────────────────── */
 footer {
