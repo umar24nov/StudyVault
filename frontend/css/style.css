@@ -317,6 +317,15 @@ nav ul li a:hover, nav ul li button:hover { color: var(--text); }
 .course-icon { font-size: 2rem; margin-bottom: 0.7rem; display: block; transition: transform 0.2s; }
 .course-name { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; margin-bottom: 0.25rem; }
 .course-count { font-size: 0.75rem; color: var(--muted); }
+.seo-resource-links { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.5rem; }
+.seo-resource-links a { color: var(--accent); text-decoration: none; border: 1px solid var(--border); border-radius: 999px; padding: .55rem .9rem; font-size: .85rem; }
+.seo-resource-links a:hover { border-color: var(--accent); background: rgba(108,99,255,.08); }
+.seo-landing { max-width: 900px; margin: 4rem auto; padding: 0 1.5rem; }
+.seo-landing h1 { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 5vw, 3.4rem); margin: 0 0 1rem; }
+.seo-landing p { color: var(--muted); line-height: 1.75; }
+.seo-landing h2 { font-family: 'Syne', sans-serif; margin-top: 2rem; }
+.seo-landing-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin-top: 1.5rem; }
+.seo-landing-links a { padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); text-decoration: none; }
 
 /* ── FOOTER ──────────────────────────────────────── */
 footer {

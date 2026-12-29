@@ -20,4 +20,10 @@
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url><loc>https://www.studyvault.cloud/engineering-pyqs.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.studyvault.cloud/medical-pyqs.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.studyvault.cloud/cse-study-material.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.studyvault.cloud/college-notes.html</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.studyvault.cloud/books.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.studyvault.cloud/question-papers.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
 </urlset>
