@@ -8,6 +8,15 @@ function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+function safeHttpsUrl(value) {
+  try {
+    const url = new URL(String(value || ''), window.location.origin);
+    return url.protocol === 'https:' ? url.href : '';
+  } catch (e) {
+    return '';
+  }
+}
+
 // ── FIREBASE AUTH ────────────────────────────────────
 let currentUser = null;
 let authToken = null;
@@ -201,15 +210,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (hamburger && navMenu) {
     hamburger.addEventListener('click', () => {
-      navMenu.classList.toggle('open');
-      hamburger.classList.toggle('active');
+      const isOpen = navMenu.classList.toggle('open');
+      hamburger.classList.toggle('active', isOpen);
+      hamburger.setAttribute('aria-expanded', String(isOpen));
+      hamburger.setAttribute('aria-label', isOpen ? 'Close menu' : 'Open menu');
     });
 
-    navMenu.querySelectorAll('a').forEach(link => {
+    navMenu.querySelectorAll('a, button').forEach(link => {
       link.addEventListener('click', () => {
         navMenu.classList.remove('open');
         hamburger.classList.remove('active');
+        hamburger.setAttribute('aria-expanded', 'false');
+        hamburger.setAttribute('aria-label', 'Open menu');
       });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && navMenu.classList.contains('open')) {
+        navMenu.classList.remove('open');
+        hamburger.classList.remove('active');
+        hamburger.setAttribute('aria-expanded', 'false');
+        hamburger.setAttribute('aria-label', 'Open menu');
+        hamburger.focus();
+      }
     });
 
     document.addEventListener('click', (e) => {
@@ -218,6 +241,8 @@ document.addEventListener('DOMContentLoaded', () => {
           !hamburger.contains(e.target)) {
         navMenu.classList.remove('open');
         hamburger.classList.remove('active');
+        hamburger.setAttribute('aria-expanded', 'false');
+        hamburger.setAttribute('aria-label', 'Open menu');
       }
     });
   }
@@ -257,6 +282,7 @@ let hasMore = false;
 let isLoadingMore = false;
 let currentQuery = '';
 let searchTimer = null;
+let activeSearchController = null;
 const PAPERS_PER_PAGE = 12;
 
 // ── LOAD PAPERS FROM SERVER ───────────────────────────
@@ -279,14 +305,17 @@ function buildSearchParams(page = 1) {
   return params;
 }
 
-async function fetchPage(query) {
-  const res = await fetch(`${API_BASE}/api/papers?${query}`);
+async function fetchPage(query, signal) {
+  const res = await fetch(`${API_BASE}/api/papers?${query}`, signal ? { signal } : {});
   if (!res.ok) throw new Error('Server error');
   return res.json();
 }
 
 async function loadPapers() {
   if (!document.getElementById('searchInput')) return;
+  if (activeSearchController) activeSearchController.abort();
+  const controller = new AbortController();
+  activeSearchController = controller;
   currentQuery = buildSearchParams(1).toString();
   const wakeTimer = setTimeout(() => {
     const area = document.getElementById('resultsArea');
@@ -294,10 +323,10 @@ async function loadPapers() {
       area.innerHTML = '<div class="loading-wake">Server is waking up, please wait 30-60 seconds...</div>';
     }
   }, 4000);
+  let timeout;
 
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 90000);
+    timeout = setTimeout(() => controller.abort(), 90000);
     const res = await fetch(`${API_BASE}/api/papers?${currentQuery}`, { signal: controller.signal });
     clearTimeout(timeout);
     clearTimeout(wakeTimer);
@@ -311,14 +340,20 @@ async function loadPapers() {
     renderCards(allPapers);
     updateLoadMore();
   } catch(e) {
+    clearTimeout(timeout);
     clearTimeout(wakeTimer);
     const area = document.getElementById('resultsArea');
     if (!area) return;
+    if (e.name === 'AbortError' && activeSearchController !== controller) return;
+    area.setAttribute('aria-busy', 'false');
     if (e.name === 'AbortError') {
       area.innerHTML = '<div class="no-results">Server took too long to respond. <a href="#" onclick="loadPapers();return false;" style="color:var(--accent)">Try again</a></div>';
     } else {
       area.innerHTML = '<div class="no-results">Could not connect to server. <a href="#" onclick="loadPapers();return false;" style="color:var(--accent)">Try again</a></div>';
     }
+  } finally {
+    clearTimeout(timeout);
+    if (activeSearchController === controller) activeSearchController = null;
   }
 }
 
@@ -329,11 +364,15 @@ function debouncedSearch() {
 
 async function performSearch() {
   if (!document.getElementById('resultsArea')) return;
+  if (activeSearchController) activeSearchController.abort();
+  const controller = new AbortController();
+  activeSearchController = controller;
   currentQuery = buildSearchParams(1).toString();
   const area = document.getElementById('resultsArea');
+  area.setAttribute('aria-busy', 'true');
   area.innerHTML = '<div class="loading">Searching...</div>';
   try {
-    const data = await fetchPage(currentQuery);
+    const data = await fetchPage(currentQuery, controller.signal);
     allPapers = data.data || data;
     currentPage = 1;
     hasMore = !!(data.pagination && data.pagination.hasMore);
@@ -342,7 +381,11 @@ async function performSearch() {
     renderCards(allPapers);
     updateLoadMore();
   } catch(e) {
+    if (e.name === 'AbortError') return;
+    area.setAttribute('aria-busy', 'false');
     area.innerHTML = '<div class="no-results">Could not connect to server. <a href="#" onclick="performSearch();return false;" style="color:var(--accent)">Try again</a></div>';
+  } finally {
+    if (activeSearchController === controller) activeSearchController = null;
   }
 }
 
@@ -393,23 +436,26 @@ function updateLoadMore() {
 
 // ── RENDER CARDS ──────────────────────────────────────
 function paperCardHTML(p) {
-  const safeURL = (p.downloadURL || '').replace(/'/g, "\\'");
+  const safeURL = safeHttpsUrl(p.downloadURL);
+  const ratingAvg = Number.isFinite(Number(p.ratingAvg)) ? Math.min(5, Math.max(0, Number(p.ratingAvg))) : 0;
+  const ratingCount = Math.max(0, Math.floor(Number(p.ratingCount) || 0));
+  const downloads = Math.max(0, Math.floor(Number(p.downloads) || 0));
   const course  = p.course || '';
   const univ    = p.university || 'Unknown University';
   const year    = p.year || '';
   const type    = p.type || 'pyq';
   const isBookmarked = bookmarkedIds.has(p.id);
-  const tags    = p.tags || [];
+  const tags    = Array.isArray(p.tags) ? p.tags : [];
   const typeBadge = { pyq: 'type-pyq', notes: 'type-notes', paper: 'type-paper', booklet: 'type-booklet' };
   const typeLabel = { pyq: 'PYQ', notes: 'Notes', paper: 'Model Paper', booklet: 'Booklet' };
 
-  const ratingStars = p.ratingAvg
-    ? '&#9733;'.repeat(Math.max(1, Math.round(p.ratingAvg))) + '&#9734;'.repeat(5 - Math.max(1, Math.round(p.ratingAvg)))
+  const ratingStars = ratingAvg
+    ? '&#9733;'.repeat(Math.max(1, Math.round(ratingAvg))) + '&#9734;'.repeat(5 - Math.max(1, Math.round(ratingAvg)))
     : '';
-  const ratingHTML = p.ratingAvg
-    ? `<span class="card-rating" title="${p.ratingCount || 0} rating${p.ratingCount === 1 ? '' : 's'}">
+  const ratingHTML = ratingAvg
+    ? `<span class="card-rating" title="${ratingCount} rating${ratingCount === 1 ? '' : 's'}">
         <span class="card-rating-stars">${ratingStars}</span>
-        <span class="card-rating-num">${p.ratingAvg}</span>
+        <span class="card-rating-num">${ratingAvg.toFixed(1)}</span>
       </span>`
     : '<span class="card-rating card-rating-empty" title="No ratings yet">&#9734; Rate it</span>';
 
@@ -418,8 +464,8 @@ function paperCardHTML(p) {
       <div class="card-top">
         <div class="card-type ${typeBadge[type] || 'type-pyq'}">${typeLabel[type] || type}</div>
         <div class="card-top-actions">
-          <button class="report-btn" onclick="openReportModal('${p.id}', '${esc(p.title)}')" title="Report a problem">&#9873;</button>
-          ${currentUser ? `<button class="bookmark-btn ${isBookmarked ? 'bookmarked' : ''}" onclick="toggleBookmark('${p.id}', event)" title="${isBookmarked ? 'Remove bookmark' : 'Bookmark this'}">
+          <button class="report-btn" data-action="report" data-paper-id="${esc(p.id)}" data-paper-title="${esc(p.title)}" aria-label="Report ${esc(p.title)}" title="Report a problem">&#9873;</button>
+          ${currentUser ? `<button class="bookmark-btn ${isBookmarked ? 'bookmarked' : ''}" data-action="bookmark" data-paper-id="${esc(p.id)}" title="${isBookmarked ? 'Remove bookmark' : 'Bookmark this'}" aria-label="${isBookmarked ? 'Remove bookmark' : 'Bookmark'} ${esc(p.title)}">
             ${isBookmarked ? '&#9733;' : '&#9734;'}
           </button>` : ''}
         </div>
@@ -432,20 +478,20 @@ function paperCardHTML(p) {
           ${tags.slice(0, 2).map(t => `<span class="tag tag-alt">${esc(t)}</span>`).join('')}
         </div>
         <div class="card-actions">
-          <span class="dl-count" title="Downloads">${p.downloads || 0} &#11015;&#65039;</span>
+          <span class="dl-count" title="Downloads">${downloads} &#11015;&#65039;</span>
           ${safeURL && ['pyq', 'notes', 'paper', 'booklet'].includes(p.type)
-            ? `<button class="preview-btn" data-id="${p.id}" data-url="${esc(safeURL)}" data-title="${esc(p.title || 'Preview')}" title="Preview">&#128065;</button>`
+            ? `<button class="preview-btn" data-id="${esc(p.id)}" data-url="${esc(safeURL)}" data-title="${esc(p.title || 'Preview')}" aria-label="Preview ${esc(p.title || 'paper')}" title="Preview">&#128065;</button>`
             : ''}
           ${safeURL
             ? currentUser
-              ? `<a class="dl-btn" href="${esc(safeURL)}" target="_blank" rel="noopener" download onclick="return onDownloadClick('${p.id}')">Download</a>`
-              : `<button class="dl-btn" onclick="onDownloadClick('${p.id}')">Sign in to download</button>`
+              ? `<a class="dl-btn" href="${esc(safeURL)}" target="_blank" rel="noopener" download data-action="download" data-paper-id="${esc(p.id)}">Download</a>`
+              : `<button class="dl-btn" data-action="download" data-paper-id="${esc(p.id)}">Sign in to download</button>`
             : `<button class="dl-btn" onclick="showToast('No file attached yet.')">Download</button>`
           }
         </div>
       </div>
       <div class="card-rating-row">
-        <button class="card-rating-btn" onclick="openRateModal('${p.id}', '${esc(p.title)}')">${ratingHTML}</button>
+        <button class="card-rating-btn" data-action="rate" data-paper-id="${esc(p.id)}" data-paper-title="${esc(p.title)}" aria-label="Rate ${esc(p.title)}">${ratingHTML}</button>
       </div>
       ${p.uploaderName ? `<div class="card-uploader">Uploaded by ${esc(p.uploaderName)}</div>` : ''}
     </div>`;
@@ -454,6 +500,7 @@ function paperCardHTML(p) {
 function renderCards(data) {
   const area = document.getElementById('resultsArea');
   if (!area) return;
+  area.setAttribute('aria-busy', 'false');
   if (!data || !data.length) {
     area.innerHTML = '<div class="no-results">No results found. Try a different search or upload the first one!</div>';
     return;
@@ -465,6 +512,7 @@ function renderCards(data) {
 function setChip(el, course) {
   document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
   el.classList.add('active');
+  document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === el)));
   currentChipCourse = course;
   const cf = document.getElementById('courseFilter');
   if (cf) cf.value = course;
@@ -474,7 +522,9 @@ function setChip(el, course) {
 function setChipActive(course) {
   document.querySelectorAll('.chip').forEach(c => {
     const fn = c.getAttribute('onclick') || '';
-    c.classList.toggle('active', fn.includes(`'${course}'`));
+    const isActive = fn.includes(`'${course}'`);
+    c.classList.toggle('active', isActive);
+    c.setAttribute('aria-pressed', String(isActive));
   });
 }
 
@@ -733,7 +783,7 @@ async function loadMyUploads() {
     const typeLabel = { pyq: 'PYQ', notes: 'Notes', paper: 'Model Paper', booklet: 'Booklet' };
 
     list.innerHTML = papers.map(p => {
-      const safeURL = (p.downloadURL || '').replace(/'/g, "\\'");
+      const safeURL = safeHttpsUrl(p.downloadURL);
       return `
       <div class="upload-item">
         <div class="upload-item-main">
@@ -748,12 +798,12 @@ async function loadMyUploads() {
         </div>
         <div class="upload-item-side">
           <span class="status-badge status-${esc(p.status || 'pending')}">${statusLabel[p.status] || esc(p.status || 'pending')}</span>
-          <span class="dl-count">${p.downloads || 0} &#11015;&#65039;</span>
+          <span class="dl-count">${Math.max(0, Math.floor(Number(p.downloads) || 0))} &#11015;&#65039;</span>
           ${p.status === 'approved' && safeURL
-            ? `<a class="dl-btn" href="${esc(safeURL)}" target="_blank" rel="noopener" download onclick="return onDownloadClick('${p.id}')">Download</a>`
+            ? `<a class="dl-btn" href="${esc(safeURL)}" target="_blank" rel="noopener" download data-action="download" data-paper-id="${esc(p.id)}">Download</a>`
             : ''}
-          <button class="upload-edit-btn" onclick="openEditUploadModal('${p.id}')" title="Edit details">&#9999;&#65039;</button>
-          <button class="upload-del-btn" onclick="deleteMyUpload('${p.id}')" title="Delete upload">&#128465;&#65039;</button>
+          <button class="upload-edit-btn" data-action="edit-upload" data-paper-id="${esc(p.id)}" title="Edit details" aria-label="Edit ${esc(p.title || 'upload')}">&#9999;&#65039;</button>
+          <button class="upload-del-btn" data-action="delete-upload" data-paper-id="${esc(p.id)}" title="Delete upload" aria-label="Delete ${esc(p.title || 'upload')}">&#128465;&#65039;</button>
         </div>
       </div>`;
     }).join('');
@@ -1048,6 +1098,22 @@ function changeReviewSort(sort) {
 
 // ── PDF PREVIEW ───────────────────────────────────────
 document.addEventListener('click', function(e) {
+  const action = e.target.closest('[data-action]');
+  if (action) {
+    const id = action.dataset.paperId;
+    switch (action.dataset.action) {
+      case 'report': openReportModal(id, action.dataset.paperTitle); return;
+      case 'bookmark': toggleBookmark(id, e); return;
+      case 'download':
+        if (!onDownloadClick(id)) e.preventDefault();
+        return;
+      case 'rate': openRateModal(id, action.dataset.paperTitle); return;
+      case 'edit-upload': openEditUploadModal(id); return;
+      case 'delete-upload': deleteMyUpload(id); return;
+      case 'notification': clickNotif(id); return;
+      case 'university': filterByUniversity(action.dataset.university); return;
+    }
+  }
   const btn = e.target.closest('.preview-btn');
   if (btn) openPreview(btn.dataset.url, btn.dataset.title, btn.dataset.id);
 });
@@ -1191,13 +1257,16 @@ async function loadUniversities() {
       grid.innerHTML = '<div class="testimonial-loading">No universities yet. Be the first to upload!</div>';
       return;
     }
-    grid.innerHTML = unis.map(u => `
-      <div class="course-card" onclick="filterByUniversity(decodeURIComponent('${encodeURIComponent(u.name).replace(/'/g, '%27')}'))">
+    grid.innerHTML = unis.map(u => {
+      const count = Math.max(0, Math.floor(Number(u.count) || 0));
+      return `
+      <button type="button" class="course-card" data-action="university" data-university="${esc(u.name)}" aria-label="Browse ${esc(u.name)}, ${count} papers">
         <span class="course-icon">&#127891;</span>
-        <div class="course-name">${esc(u.name)}</div>
-        <div class="course-count">${u.count} paper${u.count !== 1 ? 's' : ''}</div>
-      </div>
-    `).join('');
+        <span class="course-name">${esc(u.name)}</span>
+        <span class="course-count">${count} paper${count !== 1 ? 's' : ''}</span>
+      </button>
+    `;
+    }).join('');
   } catch (e) {
     grid.innerHTML = '<div class="testimonial-loading">Could not load universities.</div>';
   }
@@ -1286,18 +1355,19 @@ function renderNotifications() {
     return;
   }
   list.innerHTML = notifData.map(n => `
-    <div class="notif-item ${n.read ? 'read' : 'unread'}" onclick="clickNotif('${n.id}')">
-      <div class="notif-item-title">${esc(n.title)}</div>
-      <div class="notif-item-msg">${esc(n.message)}</div>
-      <div class="notif-item-time">${fmtNotifTime(n.createdAt)}</div>
-    </div>
+    <button type="button" class="notif-item ${n.read ? 'read' : 'unread'}" data-action="notification" data-paper-id="${esc(n.id)}" aria-label="${esc(n.title)}${n.read ? '' : ', unread'}">
+      <span class="notif-item-title">${esc(n.title)}</span>
+      <span class="notif-item-msg">${esc(n.message)}</span>
+      <span class="notif-item-time">${fmtNotifTime(n.createdAt)}</span>
+    </button>
   `).join('');
 }
 
 function clickNotif(id) {
   const n = notifData.find(x => x.id === id);
   markNotifRead(id);
-  if (n && n.link) window.location.href = n.link;
+  const target = n && safeHttpsUrl(n.link);
+  if (target) window.location.href = target;
 }
 
 async function markNotifRead(id) {

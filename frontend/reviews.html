@@ -8,10 +8,10 @@
 <title>Reviews — StudyVault</title>
 <meta property="og:title" content="Reviews — StudyVault">
 <meta property="og:description" content="What students across India say about StudyVault. Read reviews and share your experience.">
-<meta property="og:url" content="https://studyvaultapp.vercel.app/reviews.html">
+<meta property="og:url" content="https://www.studyvault.cloud/reviews.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_IN">
-<link rel="canonical" href="https://studyvaultapp.vercel.app/reviews.html">
+<link rel="canonical" href="https://www.studyvault.cloud/reviews.html">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -39,9 +39,9 @@
   <ul id="navMenu">
     <li><a href="/search.html" class="nav-btn nav-search">Search</a></li>
     <li><a href="/upload.html" class="nav-btn nav-upload">Upload</a></li>
-    <li class="nav-bookmark-li" style="display:none"><a href="#" id="navBookmarks" onclick="showBookmarks()">Bookmarks</a></li>
+    <li class="nav-bookmark-li" style="display:none"><a href="#" id="navBookmarks" onclick="showBookmarks();return false">Bookmarks</a></li>
     <li><a href="/reviews.html">Reviews</a></li>
-    <li><a href="#" onclick="openContactModal()">Contact Us</a></li>
+    <li><a href="#" onclick="openContactModal();return false">Contact Us</a></li>
     <li id="notifLi" style="display:none">
       <button class="notif-bell" id="notifBell" onclick="toggleNotifPanel(event)" aria-label="Notifications"><span class="notif-bell-icon">&#128276;</span><span class="notif-bell-label">Notifications</span><span class="notif-badge" id="notifBadge" style="display:none"></span></button>
     </li>
@@ -51,7 +51,7 @@
   </ul>
   <div class="nav-right">
     <button class="notif-bell notif-bell-mobile" id="notifBellMobile" onclick="toggleNotifPanel(event)" aria-label="Notifications" style="display:none"><span class="notif-bell-icon">&#128276;</span><span class="notif-badge notif-badge-mobile" id="notifBadgeMobile" style="display:none"></span></button>
-    <button class="hamburger" id="hamburger" aria-label="Menu">
+    <button class="hamburger" id="hamburger" aria-label="Menu" aria-controls="navMenu" aria-expanded="false">
       <span></span><span></span><span></span>
     </button>
   </div>

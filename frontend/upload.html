@@ -8,10 +8,10 @@
 <title>Upload a Paper — StudyVault</title>
 <meta property="og:title" content="Upload a Paper — StudyVault">
 <meta property="og:description" content="Contribute PYQs, notes & study resources and track their review status.">
-<meta property="og:url" content="https://studyvaultapp.vercel.app/upload.html">
+<meta property="og:url" content="https://www.studyvault.cloud/upload.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_IN">
-<link rel="canonical" href="https://studyvaultapp.vercel.app/upload.html">
+<link rel="canonical" href="https://www.studyvault.cloud/upload.html">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -39,9 +39,9 @@
   <ul id="navMenu">
     <li><a href="/search.html" class="nav-btn nav-search">Search</a></li>
     <li><a href="/upload.html" class="nav-btn nav-upload">Upload</a></li>
-    <li class="nav-bookmark-li" style="display:none"><a href="#" id="navBookmarks" onclick="showBookmarks()">Bookmarks</a></li>
+    <li class="nav-bookmark-li" style="display:none"><a href="#" id="navBookmarks" onclick="showBookmarks();return false">Bookmarks</a></li>
     <li><a href="/reviews.html">Reviews</a></li>
-    <li><a href="#" onclick="openContactModal()">Contact Us</a></li>
+    <li><a href="#" onclick="openContactModal();return false">Contact Us</a></li>
     <li id="notifLi" style="display:none">
       <button class="notif-bell" id="notifBell" onclick="toggleNotifPanel(event)" aria-label="Notifications"><span class="notif-bell-icon">&#128276;</span><span class="notif-bell-label">Notifications</span><span class="notif-badge" id="notifBadge" style="display:none"></span></button>
     </li>
@@ -51,7 +51,7 @@
   </ul>
   <div class="nav-right">
     <button class="notif-bell notif-bell-mobile" id="notifBellMobile" onclick="toggleNotifPanel(event)" aria-label="Notifications" style="display:none"><span class="notif-bell-icon">&#128276;</span><span class="notif-badge notif-badge-mobile" id="notifBadgeMobile" style="display:none"></span></button>
-    <button class="hamburger" id="hamburger" aria-label="Menu">
+    <button class="hamburger" id="hamburger" aria-label="Menu" aria-controls="navMenu" aria-expanded="false">
       <span></span><span></span><span></span>
     </button>
   </div>
@@ -86,7 +86,7 @@
       </ul>
     </div>
     <div>
-      <div class="upload-dropzone" id="dropzone"
+      <div class="upload-dropzone" id="dropzone" role="group" aria-label="Choose a study resource to upload"
         ondragover="dragOver(event)"
         ondragleave="dragLeave()"
         ondrop="dropFile(event)"
@@ -98,10 +98,10 @@
         <div class="upload-size-hint">&#128204; PDF &middot; DOC &middot; JPG &middot; PNG &nbsp;&middot;&nbsp; Max file size: <strong>15 MB</strong></div>
         <div class="file-chosen" id="fileChosen"></div>
         <div class="upload-fields" onclick="event.stopPropagation()">
-          <input type="text" class="upload-input" placeholder="Subject / Paper Title" id="uploadTitle">
-          <input type="text" class="upload-input" placeholder="Your name (optional)" id="uploadName">
-          <input type="email" class="upload-input" placeholder="Your email (optional, for status updates)" id="uploadEmail">
-          <select class="upload-input" id="uploadCourse">
+          <input type="text" class="upload-input" placeholder="Subject / Paper Title" aria-label="Subject or paper title" id="uploadTitle">
+          <input type="text" class="upload-input" placeholder="Your name (optional)" aria-label="Your name, optional" id="uploadName">
+          <input type="email" class="upload-input" placeholder="Your email (optional, for status updates)" aria-label="Your email, optional" autocomplete="email" id="uploadEmail">
+          <select class="upload-input" id="uploadCourse" aria-label="Select course">
             <option value="">Select Course</option>
             <option value="school">School (10th/12th)</option>
             <option value="engineering">Engineering</option>
@@ -117,15 +117,15 @@
             <option value="agriculture">Agriculture</option>
             <option value="education">Education</option>
           </select>
-          <select class="upload-input" id="uploadType">
+          <select class="upload-input" id="uploadType" aria-label="Resource type">
             <option value="pyq">Previous Year Question (PYQ)</option>
             <option value="notes">Notes</option>
             <option value="paper">Model Paper</option>
             <option value="booklet">&#128218; Booklet / Book</option>
           </select>
-          <input type="text" class="upload-input" placeholder="Year (e.g. 2023)" id="uploadYear">
-          <input type="text" class="upload-input" placeholder="University name (optional)" id="uploadUniv">
-          <input type="text" class="upload-input" placeholder="Tags (comma-separated, e.g. algorithms, mid-sem)" id="uploadTags">
+          <input type="text" inputmode="numeric" class="upload-input" placeholder="Year (e.g. 2023)" aria-label="Year" id="uploadYear">
+          <input type="text" class="upload-input" placeholder="University name (optional)" aria-label="University name, optional" id="uploadUniv">
+          <input type="text" class="upload-input" placeholder="Tags (comma-separated, e.g. algorithms, mid-sem)" aria-label="Tags, comma-separated" id="uploadTags">
         </div>
         <input type="file" id="fileInput" class="hidden" accept=".pdf,.doc,.docx,.jpg,.png" onchange="handleFile(this)">
         <button class="btn-primary btn-full" onclick="event.stopPropagation(); handleUpload()">Upload Now &#8593;</button>

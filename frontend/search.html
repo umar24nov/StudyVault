@@ -8,10 +8,10 @@
 <title>Search Papers — StudyVault</title>
 <meta property="og:title" content="Search Papers — StudyVault">
 <meta property="og:description" content="Search previous year question papers, notes & study resources by course, university and year.">
-<meta property="og:url" content="https://studyvaultapp.vercel.app/search.html">
+<meta property="og:url" content="https://www.studyvault.cloud/search.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_IN">
-<link rel="canonical" href="https://studyvaultapp.vercel.app/search.html">
+<link rel="canonical" href="https://www.studyvault.cloud/search.html">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -39,9 +39,9 @@
   <ul id="navMenu">
     <li><a href="/search.html" class="nav-btn nav-search">Search</a></li>
     <li><a href="/upload.html" class="nav-btn nav-upload">Upload</a></li>
-    <li class="nav-bookmark-li" style="display:none"><a href="#" id="navBookmarks" onclick="showBookmarks()">Bookmarks</a></li>
+    <li class="nav-bookmark-li" style="display:none"><a href="#" id="navBookmarks" onclick="showBookmarks();return false">Bookmarks</a></li>
     <li><a href="/reviews.html">Reviews</a></li>
-    <li><a href="#" onclick="openContactModal()">Contact Us</a></li>
+    <li><a href="#" onclick="openContactModal();return false">Contact Us</a></li>
     <li id="notifLi" style="display:none">
       <button class="notif-bell" id="notifBell" onclick="toggleNotifPanel(event)" aria-label="Notifications"><span class="notif-bell-icon">&#128276;</span><span class="notif-bell-label">Notifications</span><span class="notif-badge" id="notifBadge" style="display:none"></span></button>
     </li>
@@ -51,7 +51,7 @@
   </ul>
   <div class="nav-right">
     <button class="notif-bell notif-bell-mobile" id="notifBellMobile" onclick="toggleNotifPanel(event)" aria-label="Notifications" style="display:none"><span class="notif-bell-icon">&#128276;</span><span class="notif-badge notif-badge-mobile" id="notifBadgeMobile" style="display:none"></span></button>
-    <button class="hamburger" id="hamburger" aria-label="Menu">
+    <button class="hamburger" id="hamburger" aria-label="Menu" aria-controls="navMenu" aria-expanded="false">
       <span></span><span></span><span></span>
     </button>
   </div>
@@ -78,9 +78,9 @@
   <div class="search-box">
     <div class="search-input-wrap">
       <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      <input type="text" class="search-input" id="searchInput" placeholder="Search subject, exam, university..." oninput="debouncedSearch()">
+      <input type="search" class="search-input" id="searchInput" aria-label="Search subject, exam, or university" placeholder="Search subject, exam, university..." oninput="debouncedSearch()">
     </div>
-    <select class="filter-select" id="courseFilter" onchange="performSearch()">
+    <select class="filter-select" id="courseFilter" aria-label="Filter by course" onchange="performSearch()">
       <option value="">All Courses</option>
       <option value="school">School (10th/12th)</option>
       <option value="engineering">Engineering</option>
@@ -96,34 +96,34 @@
       <option value="agriculture">Agriculture</option>
       <option value="education">Education</option>
     </select>
-    <select class="filter-select" id="typeFilter" onchange="performSearch()">
+    <select class="filter-select" id="typeFilter" aria-label="Filter by resource type" onchange="performSearch()">
       <option value="">All Types</option>
       <option value="pyq">PYQ</option>
       <option value="notes">Notes</option>
       <option value="paper">Model Paper</option>
       <option value="booklet">Booklet</option>
     </select>
-    <input type="text" class="search-input" id="yearFilter" placeholder="Year (e.g. 2023)" oninput="debouncedSearch()" style="padding-left:1rem">
-    <input type="text" class="search-input" id="univFilter" placeholder="University" oninput="debouncedSearch()" style="padding-left:1rem">
-    <select class="filter-select" id="sortFilter" onchange="performSearch()">
+    <input type="text" inputmode="numeric" class="search-input" id="yearFilter" aria-label="Filter by year" placeholder="Year (e.g. 2023)" oninput="debouncedSearch()" style="padding-left:1rem">
+    <input type="search" class="search-input" id="univFilter" aria-label="Filter by university" placeholder="University" oninput="debouncedSearch()" style="padding-left:1rem">
+    <select class="filter-select" id="sortFilter" aria-label="Sort papers" onchange="performSearch()">
       <option value="newest">Newest First</option>
       <option value="popular">Most Downloaded</option>
     </select>
-    <button class="search-btn" onclick="performSearch()">Search</button>
+    <button type="button" class="search-btn" onclick="performSearch()">Search</button>
   </div>
   <div class="category-chips" id="chips">
-    <div class="chip active" onclick="setChip(this,'')">&#128293; All</div>
-    <div class="chip" onclick="setChip(this,'school')">&#127979;&#65039; School</div>
-    <div class="chip" onclick="setChip(this,'engineering')">&#9881;&#65039; Engineering</div>
-    <div class="chip" onclick="setChip(this,'management')">&#128202; Management</div>
-    <div class="chip" onclick="setChip(this,'law')">&#9878;&#65039; Law</div>
-    <div class="chip" onclick="setChip(this,'medical')">&#129514; Medical</div>
-    <div class="chip" onclick="setChip(this,'humanities')">&#127917; Humanities</div>
-    <div class="chip" onclick="setChip(this,'commerce')">&#128176; Commerce</div>
-    <div class="chip" onclick="setChip(this,'cs')">&#128187; CS / IT</div>
-    <div class="chip" onclick="setChip(this,'science')">&#128300; Science</div>
+    <button type="button" class="chip active" aria-pressed="true" onclick="setChip(this,'')">&#128293; All</button>
+    <button type="button" class="chip" aria-pressed="false" onclick="setChip(this,'school')">&#127979;&#65039; School</button>
+    <button type="button" class="chip" aria-pressed="false" onclick="setChip(this,'engineering')">&#9881;&#65039; Engineering</button>
+    <button type="button" class="chip" aria-pressed="false" onclick="setChip(this,'management')">&#128202; Management</button>
+    <button type="button" class="chip" aria-pressed="false" onclick="setChip(this,'law')">&#9878;&#65039; Law</button>
+    <button type="button" class="chip" aria-pressed="false" onclick="setChip(this,'medical')">&#129514; Medical</button>
+    <button type="button" class="chip" aria-pressed="false" onclick="setChip(this,'humanities')">&#127917; Humanities</button>
+    <button type="button" class="chip" aria-pressed="false" onclick="setChip(this,'commerce')">&#128176; Commerce</button>
+    <button type="button" class="chip" aria-pressed="false" onclick="setChip(this,'cs')">&#128187; CS / IT</button>
+    <button type="button" class="chip" aria-pressed="false" onclick="setChip(this,'science')">&#128300; Science</button>
   </div>
-  <div class="results-area" id="resultsArea">
+  <div class="results-area" id="resultsArea" aria-live="polite" aria-busy="true">
     <div class="loading">Loading papers</div>
   </div>
   <div id="loadMoreWrap" class="load-more-wrap" style="display:none">
