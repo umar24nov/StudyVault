@@ -25,7 +25,13 @@ app.use(requestId);
 // ── Security middleware ────────────────────────────────
 app.use(helmet());
 app.use(cors({
-  origin: ['https://studyvaultapp.vercel.app', 'http://localhost:3000', 'http://localhost:5173'],
+  origin: [
+    'https://studyvaultapp.vercel.app',
+    'https://studyvault.cloud',
+    'https://www.studyvault.cloud',
+    'http://localhost:3000',
+    'http://localhost:5173'
+  ],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
