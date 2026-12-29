@@ -10,7 +10,7 @@ const ALLOWED_MIMES = [
   'image/jpeg',
   'image/png'
 ];
-const MAX_SIZE = 15 * 1024 * 1024; // 15 MB
+const MAX_SIZE = 30 * 1024 * 1024; // 30 MB
 
 const upload = multer({
   dest: '/tmp/uploads/',

@@ -682,9 +682,9 @@ function showFileChosen(name, size) {
   if (!el) return;
   const sizeTxt = size ? ` (${(size / (1024*1024)).toFixed(1)} MB)` : '';
   el.textContent = name + sizeTxt;
-  if (size && size > 15 * 1024 * 1024) {
+  if (size && size > 30 * 1024 * 1024) {
     el.style.color = '#ff6b6b';
-    showToast(`File too large (${(size/(1024*1024)).toFixed(1)} MB). Max is 15 MB.`);
+    showToast(`File too large (${(size/(1024*1024)).toFixed(1)} MB). Max is 30 MB.`);
   } else {
     el.style.color = '';
     showToast(`"${name}" selected`);

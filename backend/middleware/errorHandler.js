@@ -11,7 +11,7 @@ function errorHandler(err, req, res, _next) {
   // Multer file size error
   if (err.code === 'LIMIT_FILE_SIZE') {
     log('warn', 'upload_size_exceeded', ctx);
-    return res.status(400).json({ error: 'File too large. Maximum size is 15 MB.' });
+    return res.status(400).json({ error: 'File too large. Maximum size is 30 MB.' });
   }
 
   // Multer file type error
