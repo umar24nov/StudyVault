@@ -236,8 +236,8 @@ nav ul li a:hover, nav ul li button:hover { color: var(--text); }
 
 /* ── RESULTS ─────────────────────────────────────── */
 .results-area { margin-top: 2rem; }
-.results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin-top: 1.2rem; }
-.result-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.3rem; cursor: pointer; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s; position: relative; overflow: hidden; }
+.results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1rem; margin-top: 1.2rem; }
+.result-card { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; cursor: pointer; transition: border-color 0.24s ease, transform 0.24s ease, box-shadow 0.24s ease, background 0.24s ease; position: relative; overflow: hidden; }
 .result-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), transparent); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
 .result-card:hover { border-color: rgba(108,99,255,0.4); transform: translateY(-3px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
 .result-card:hover::before { opacity: 0.04; }
@@ -246,9 +246,9 @@ nav ul li a:hover, nav ul li button:hover { color: var(--text); }
 .type-notes { background: rgba(67,232,176,0.12);  color: var(--accent3); }
 .type-paper { background: rgba(255,101,132,0.12); color: var(--accent2); }
 .type-booklet { background: rgba(255,200,80,0.14); color: #ffc850; }
-.card-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; line-height: 1.3; }
-.card-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 1rem; }
-.card-footer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.card-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 0.45rem; line-height: 1.4; overflow-wrap: anywhere; }
+.card-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
+.card-footer { display: flex; flex-direction: column; align-items: stretch; gap: 0.85rem; }
 .card-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .tag { font-size: 0.7rem; background: var(--surface2); color: var(--muted); padding: 0.2rem 0.6rem; border-radius: 6px; }
 .tag-alt { background: rgba(108,99,255,0.1); color: var(--accent); }
@@ -256,7 +256,7 @@ nav ul li a:hover, nav ul li button:hover { color: var(--text); }
 .card-top .card-type { margin-bottom: 0; }
 .bookmark-btn { background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; padding: 0; transition: color 0.2s, transform 0.2s; line-height: 1; }
 .bookmark-btn:hover, .bookmark-btn.bookmarked { color: #f5c518; transform: scale(1.2); }
-.card-actions { display: flex; align-items: center; gap: 0.5rem; }
+.card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
 .dl-count { font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
 .card-uploader { font-size: 0.7rem; color: var(--muted); margin-top: 0.6rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
 .preview-btn { background: none; border: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; cursor: pointer; padding: 0.3rem 0.5rem; border-radius: 6px; transition: all 0.2s; line-height: 1; }
@@ -265,7 +265,7 @@ nav ul li a:hover, nav ul li button:hover { color: var(--text); }
 .nav-avatar-label { display: none; }
 .nav-avatar-img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); }
 .nav-avatar-circle { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent3)); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.85rem; font-weight: 700; }
-.dl-btn { display: flex; align-items: center; gap: 0.3rem; background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 0.4rem 0.9rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; white-space: nowrap; text-decoration: none; }
+.dl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; max-width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 0.5rem 0.8rem; border-radius: 9px; font-size: 0.78rem; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease; white-space: normal; text-align: center; text-decoration: none; }
 .dl-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 /* ── FEATURES ────────────────────────────────────── */
