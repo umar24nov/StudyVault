@@ -1,11 +1,12 @@
 const express = require('express');
 const fs = require('fs');
+const crypto = require('crypto');
 const admin = require('firebase-admin');
 const { sendEmail } = require('../config/email');
 const { stripDangerous } = require('../middleware/sanitize');
 const { upload, verifyMagicBytes } = require('../middleware/upload');
 const { verifyToken, optionalAuth, requireAdminAuth } = require('../middleware/auth');
-const { uploadLimiter, downloadLimiter, writeLimiter } = require('../middleware/rateLimit');
+const { uploadLimiter, adminBulkUploadLimiter, downloadLimiter, writeLimiter } = require('../middleware/rateLimit');
 const { validate } = require('../middleware/validate');
 const { paperUploadSchema, reportSchema, ratingSchema } = require('../middleware/schemas');
 const { destroyPaperFile } = require('../utils/cloudinary');
@@ -227,6 +228,88 @@ function paperRoutes(db, cloudinary) {
 
       sendEmail(`New paper uploaded: ${title}`, `<p><strong>Title:</strong> ${title}</p><p><strong>Course:</strong> ${course}</p><p><strong>Type:</strong> ${type || 'pyq'}</p><p><strong>Uploaded by:</strong> ${req.user ? (req.user.name || req.user.email || 'Anonymous') : (uploaderName || 'Anonymous')}</p>`);
     } catch (err) {
+      next(err);
+    }
+  });
+
+  // POST /api/papers/bulk — admin-only catalog import, at most 10 files per request.
+  router.post('/bulk', verifyToken, requireAdminAuth, adminBulkUploadLimiter, upload.array('files', 10), verifyMagicBytes, async (req, res, next) => {
+    const files = req.files || [];
+    const created = [];
+    const failed = [];
+    const skipped = [];
+    try {
+      let metadata;
+      try { metadata = JSON.parse(req.body.metadata || '[]'); }
+      catch (_err) {
+        for (const file of files) { try { fs.unlinkSync(file.path); } catch (_e) {} }
+        return res.status(400).json({ error: 'Metadata must be valid JSON.' });
+      }
+      if (!Array.isArray(metadata) || metadata.length !== files.length) {
+        for (const file of files) { try { fs.unlinkSync(file.path); } catch (_e) {} }
+        return res.status(400).json({ error: 'Provide one metadata record for each selected file.' });
+      }
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        let uploadedResource = null;
+        try {
+          const parsed = paperUploadSchema.safeParse(metadata[i]);
+          if (!parsed.success) {
+            failed.push({ fileName: file.originalname, error: parsed.error.issues[0]?.message || 'Invalid metadata.' });
+            continue;
+          }
+          const data = parsed.data;
+          if (metadata[i]?.fileName && metadata[i].fileName !== file.originalname) {
+            failed.push({ fileName: file.originalname, error: 'Metadata filename does not match the uploaded file.' });
+            continue;
+          }
+
+          const contentHash = crypto.createHash('sha256').update(fs.readFileSync(file.path)).digest('hex');
+          const duplicate = await db.collection('papers').where('importHash', '==', contentHash).limit(1).get();
+          if (!duplicate.empty) {
+            skipped.push({ fileName: file.originalname, title: data.title });
+            continue;
+          }
+
+          const result = await cloudinary.uploader.upload(file.path, {
+            folder: 'studyvault', resource_type: 'auto', upload_preset: 'studyvault_public',
+            use_filename: true, unique_filename: true, invalidate: true
+          });
+          uploadedResource = result;
+          const downloadURL = result.secure_url.replace('/upload/', '/upload/fl_attachment/');
+          const docRef = await db.collection('papers').add({
+            title: stripDangerous(data.title),
+            course: stripDangerous(data.course),
+            type: stripDangerous(data.type || 'notes'),
+            year: stripDangerous(data.year || ''),
+            university: stripDangerous(data.university || ''),
+            tags: Array.isArray(data.tags) ? data.tags.map(t => stripDangerous(t)).slice(0, 10) : [],
+            downloadURL,
+            fileName: stripDangerous(file.originalname).slice(0, 255),
+            publicId: result.public_id,
+            importHash: contentHash,
+            downloads: 0,
+            status: 'approved',
+            uploadedBy: req.user.uid,
+            uploaderName: req.user.name || req.user.email || 'StudyVault Admin',
+            uploaderEmail: req.user.email || '',
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+          created.push({ fileName: file.originalname, id: docRef.id, title: data.title });
+        } catch (err) {
+          if (uploadedResource?.public_id) {
+            await cloudinary.uploader.destroy(uploadedResource.public_id, { resource_type: uploadedResource.resource_type || 'image' }).catch(() => {});
+          }
+          failed.push({ fileName: file.originalname, error: err.message || 'Upload failed.' });
+        } finally {
+          try { fs.unlinkSync(file.path); } catch (_err) {}
+        }
+      }
+
+      res.status(failed.length ? 207 : 201).json({ success: failed.length === 0, created, skipped, failed });
+    } catch (err) {
+      for (const file of files) { try { fs.unlinkSync(file.path); } catch (_e) {} }
       next(err);
     }
   });

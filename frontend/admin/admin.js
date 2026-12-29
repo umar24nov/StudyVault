@@ -348,11 +348,99 @@ function switchTab(tab) {
   document.getElementById('usersTab').classList.toggle('hidden', tab !== 'users');
   document.getElementById('reviewsTab').classList.toggle('hidden', tab !== 'reviews');
   document.getElementById('reportsTab').classList.toggle('hidden', tab !== 'reports');
+  document.getElementById('bulkTab').classList.toggle('hidden', tab !== 'bulk');
   document.getElementById('paperFilters').classList.toggle('hidden', tab !== 'papers');
 
   if (tab === 'users') loadAdminUsers();
   if (tab === 'reviews') loadAdminReviews();
   if (tab === 'reports') loadAdminReports();
+  if (tab === 'bulk') initBulkImport();
+}
+
+// ── ADMIN BULK CATALOG IMPORT ─────────────────────────
+let bulkManifest = [];
+let bulkManifestLoaded = false;
+
+async function initBulkImport() {
+  if (bulkManifestLoaded) { updateBulkImportSummary(); return; }
+  const summary = document.getElementById('bulkImportSummary');
+  try {
+    const res = await fetch('import-manifest.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('Could not load the import manifest.');
+    const data = await res.json();
+    bulkManifest = data.items || [];
+    bulkManifestLoaded = true;
+    updateBulkImportSummary();
+  } catch (err) { summary.textContent = err.message; }
+}
+
+function getBulkFileMap(inputId) {
+  return new Map(Array.from(document.getElementById(inputId).files || []).map(file => [file.name.toLowerCase(), file]));
+}
+
+function getBulkSelection() {
+  const source = getBulkFileMap('bulkSourceFolder');
+  const optimized = getBulkFileMap('bulkOptimizedFolder');
+  return bulkManifest.map(item => ({ item, file: optimized.get((item.uploadFileName || item.fileName).toLowerCase()) || source.get(item.fileName.toLowerCase()) || null }))
+    .filter(entry => entry.file);
+}
+
+function updateBulkImportSummary() {
+  if (!bulkManifestLoaded) return;
+  const selection = getBulkSelection();
+  const missing = bulkManifest.length - selection.length;
+  const tooLarge = selection.filter(({ file }) => file.size > 30 * 1024 * 1024).length;
+  document.getElementById('bulkImportSummary').textContent = `${selection.length} of ${bulkManifest.length} catalog files found` +
+    `${missing ? ` · ${missing} missing` : ''}${tooLarge ? ` · ${tooLarge} still over 30 MB` : ''}. Scanned review PDFs are excluded.`;
+  document.getElementById('bulkStartButton').disabled = !adminUser || selection.length === 0 || tooLarge > 0;
+}
+
+document.getElementById('bulkSourceFolder')?.addEventListener('change', updateBulkImportSummary);
+document.getElementById('bulkOptimizedFolder')?.addEventListener('change', updateBulkImportSummary);
+
+function resetBulkImport() {
+  document.getElementById('bulkSourceFolder').value = '';
+  document.getElementById('bulkOptimizedFolder').value = '';
+  document.getElementById('bulkImportProgress').textContent = '';
+  document.getElementById('bulkImportLog').replaceChildren();
+  updateBulkImportSummary();
+}
+
+async function startBulkImport() {
+  const selection = getBulkSelection();
+  if (!adminUser || !selection.length || selection.some(({ file }) => file.size > 30 * 1024 * 1024)) return;
+  const button = document.getElementById('bulkStartButton');
+  const progress = document.getElementById('bulkImportProgress');
+  const log = document.getElementById('bulkImportLog');
+  button.disabled = true;
+  button.textContent = 'Uploading…';
+  let uploaded = 0;
+  let skipped = 0;
+  const failed = [];
+  try {
+    for (let offset = 0; offset < selection.length; offset += 10) {
+      const batch = selection.slice(offset, offset + 10);
+      progress.textContent = `Uploading batch ${Math.floor(offset / 10) + 1} · ${uploaded} of ${selection.length} complete`;
+      const form = new FormData();
+      form.append('metadata', JSON.stringify(batch.map(({ item }) => item)));
+      batch.forEach(({ item, file }) => form.append('files', file, item.fileName));
+      const token = await adminUser.getIdToken();
+      const res = await fetch(`${API_BASE}/api/papers/bulk`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok && res.status !== 207) throw new Error(result.error || `Batch failed (${res.status}).`);
+      uploaded += (result.created || []).length;
+      skipped += (result.skipped || []).length;
+      (result.failed || []).forEach(entry => failed.push(entry));
+      (result.created || []).forEach(entry => { const row = document.createElement('div'); row.textContent = `Added: ${entry.title}`; log.appendChild(row); });
+      (result.failed || []).forEach(entry => { const row = document.createElement('div'); row.className = 'bulk-import-error'; row.textContent = `Failed: ${entry.fileName} — ${entry.error}`; log.appendChild(row); });
+    }
+    progress.textContent = `Import finished: ${uploaded} uploaded, ${skipped} already present, ${failed.length} failed.`;
+  } catch (err) {
+    progress.textContent = `Paused after ${uploaded} uploads: ${err.message}. Retry safely; already imported files are detected by content hash.`;
+  } finally {
+    button.textContent = 'Upload approved catalog';
+    updateBulkImportSummary();
+  }
 }
 
 // ── REPORTS ───────────────────────────────────────────

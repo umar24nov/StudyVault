@@ -105,6 +105,7 @@
     <button class="tab" data-tab="users" onclick="switchTab('users')">Users</button>
     <button class="tab" data-tab="reviews" onclick="switchTab('reviews')">Reviews</button>
     <button class="tab" data-tab="reports" onclick="switchTab('reports')">Reports</button>
+    <button class="tab" data-tab="bulk" onclick="switchTab('bulk')">Bulk Import</button>
   </div>
 
   <!-- FILTERS -->
@@ -194,6 +195,19 @@
       </tbody>
     </table>
   </div>
+  <section class="bulk-import-panel hidden" id="bulkTab" aria-labelledby="bulkImportTitle">
+  <div class="bulk-import-heading">
+    <div><div class="section-label">ADMIN TOOL</div><h2 id="bulkImportTitle">StudyVault catalog import</h2>
+      <p>Select the source folder and prepared replacements folder. Scanned review PDFs are excluded.</p></div>
+    <span class="bulk-admin-badge">Admin only · batches of 10</span>
+  </div>
+  <label class="bulk-picker">Source folder<input id="bulkSourceFolder" type="file" webkitdirectory directory multiple></label>
+  <label class="bulk-picker">Prepared compressed replacements <span>Optional; replaces matching oversized originals.</span><input id="bulkOptimizedFolder" type="file" webkitdirectory directory multiple></label>
+  <div class="bulk-import-summary" id="bulkImportSummary" aria-live="polite">Preparing import manifest…</div>
+  <div class="bulk-import-actions"><button class="btn-primary" id="bulkStartButton" type="button" onclick="startBulkImport()" disabled>Upload approved catalog</button><button class="btn-ghost" type="button" onclick="resetBulkImport()">Reset selection</button></div>
+  <div class="bulk-import-progress" id="bulkImportProgress" role="status" aria-live="polite"></div>
+  <div class="bulk-import-log" id="bulkImportLog"></div>
+  </section>
 </div>
 
 <!-- TOAST -->

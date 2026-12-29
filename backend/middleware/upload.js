@@ -65,32 +65,28 @@ function matchesAny(head, signatures) {
 // Verifies the uploaded file's actual content (magic bytes) matches its extension,
 // so a renamed executable/HTML cannot be stored as a "PDF".
 function verifyMagicBytes(req, res, next) {
-  if (!req.file) return next();
+  const files = req.files || (req.file ? [req.file] : []);
+  for (const file of files) {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const kind = MAGIC_BY_EXTENSION[ext];
+    if (!kind) continue;
 
-  const ext = path.extname(req.file.originalname).toLowerCase();
-  const kind = MAGIC_BY_EXTENSION[ext];
-  if (!kind) return next();
+    let head;
+    try {
+      head = readHead(file.path);
+    } catch (_err) {
+      for (const item of files) { try { fs.unlinkSync(item.path); } catch (_e) {} }
+      return res.status(400).json({ error: 'Could not read one of the uploaded files.' });
+    }
 
-  let head;
-  try {
-    head = readHead(req.file.path);
-  } catch (err) {
-    try { fs.unlinkSync(req.file.path); } catch (_e) {}
-    return res.status(400).json({ error: 'Could not read the uploaded file.' });
+    const valid = kind === 'pdf'
+      ? head.includes(Buffer.from('%PDF-', 'ascii'))
+      : head.length > 0 && matchesAny(head, SIGNATURES[kind]);
+    if (!valid) {
+      for (const item of files) { try { fs.unlinkSync(item.path); } catch (_e) {} }
+      return res.status(400).json({ error: `File content does not match the extension for ${file.originalname}.` });
+    }
   }
-
-  let valid;
-  if (kind === 'pdf') {
-    valid = head.includes(Buffer.from('%PDF-', 'ascii'));
-  } else {
-    valid = head.length > 0 && matchesAny(head, SIGNATURES[kind]);
-  }
-
-  if (!valid) {
-    try { fs.unlinkSync(req.file.path); } catch (_e) {}
-    return res.status(400).json({ error: 'File content does not match its extension. Please upload a genuine PDF, DOC, DOCX, JPG, or PNG file.' });
-  }
-
   next();
 }
 

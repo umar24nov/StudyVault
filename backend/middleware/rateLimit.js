@@ -66,6 +66,14 @@ const uploadLimiter = createLimiter({
   message: 'Upload limit reached. You can upload up to 10 files per hour.'
 });
 
+// Admin-only batches contain up to 10 files per request, so a separate request
+// limit safely allows a larger catalog import without raising public upload limits.
+const adminBulkUploadLimiter = createLimiter({
+  max: fromEnv('RATE_LIMIT_ADMIN_BULK_MAX', 30),
+  windowMs: fromEnv('RATE_LIMIT_ADMIN_BULK_WINDOW_MIN', 60) * 60 * 1000,
+  message: 'Bulk import limit reached. Please wait before submitting another batch.'
+});
+
 // Review/feedback/write limit (default: 5 per hour per key)
 const writeLimiter = createLimiter({
   max: fromEnv('RATE_LIMIT_WRITE_MAX', 5),
@@ -87,4 +95,4 @@ const authLimiter = createLimiter({
   message: 'Too many authentication attempts. Please try again later.'
 });
 
-module.exports = { apiLimiter, uploadLimiter, writeLimiter, downloadLimiter, authLimiter };
+module.exports = { apiLimiter, uploadLimiter, adminBulkUploadLimiter, writeLimiter, downloadLimiter, authLimiter };
