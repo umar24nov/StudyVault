@@ -19,6 +19,7 @@
   "author": "Mohammad Umar",
   "license": "MIT",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1199.0",
     "cloudinary": "^2.10.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",

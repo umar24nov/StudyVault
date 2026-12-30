@@ -11,7 +11,7 @@ const { validate } = require('../middleware/validate');
 const { paperUploadSchema, reportSchema, ratingSchema } = require('../middleware/schemas');
 const { destroyPaperFile } = require('../utils/cloudinary');
 
-function paperRoutes(db, cloudinary) {
+function paperRoutes(db, storage) {
   const router = express.Router();
 
   // GET /api/papers — with pagination, sorting, and search
@@ -184,19 +184,11 @@ function paperRoutes(db, cloudinary) {
       if (!title)  return res.status(400).json({ error: 'Title is required' });
       if (!course) return res.status(400).json({ error: 'Course is required' });
 
-      const result = await cloudinary.uploader.upload(file.path, {
-        folder: 'studyvault',
-        resource_type: 'auto',
-        upload_preset: 'studyvault_public',
-        use_filename: true,
-        unique_filename: true,
-        invalidate: true
-      });
+      const storedFile = await storage.upload(file);
 
       try { fs.unlinkSync(file.path); } catch(_e) { /* ignore */ }
 
-      const rawURL = result.secure_url;
-      const downloadURL = rawURL.replace('/upload/', '/upload/fl_attachment/');
+      const downloadURL = storedFile.downloadURL;
 
       // Parse tags — accept comma-separated string or array
       let parsedTags = [];
@@ -215,7 +207,9 @@ function paperRoutes(db, cloudinary) {
         tags:       parsedTags,
         downloadURL,
         fileName:    stripDangerous(file.originalname).slice(0, 255),
-        publicId:    result.public_id,
+        storageProvider: storedFile.storageProvider,
+        storageKey: storedFile.storageKey || '',
+        publicId: storedFile.publicId || '',
         downloads:   0,
         status:      'pending',
         uploadedBy:  req.user ? req.user.uid : 'anonymous',
@@ -272,12 +266,9 @@ function paperRoutes(db, cloudinary) {
             continue;
           }
 
-          const result = await cloudinary.uploader.upload(file.path, {
-            folder: 'studyvault', resource_type: 'auto', upload_preset: 'studyvault_public',
-            use_filename: true, unique_filename: true, invalidate: true
-          });
-          uploadedResource = result;
-          const downloadURL = result.secure_url.replace('/upload/', '/upload/fl_attachment/');
+          const storedFile = await storage.upload(file);
+          uploadedResource = storedFile;
+          const downloadURL = storedFile.downloadURL;
           const docRef = await db.collection('papers').add({
             title: stripDangerous(data.title),
             course: stripDangerous(data.course),
@@ -287,7 +278,9 @@ function paperRoutes(db, cloudinary) {
             tags: Array.isArray(data.tags) ? data.tags.map(t => stripDangerous(t)).slice(0, 10) : [],
             downloadURL,
             fileName: stripDangerous(file.originalname).slice(0, 255),
-            publicId: result.public_id,
+            storageProvider: storedFile.storageProvider,
+            storageKey: storedFile.storageKey || '',
+            publicId: storedFile.publicId || '',
             importHash: contentHash,
             downloads: 0,
             status: 'approved',
@@ -298,8 +291,8 @@ function paperRoutes(db, cloudinary) {
           });
           created.push({ fileName: file.originalname, id: docRef.id, title: data.title });
         } catch (err) {
-          if (uploadedResource?.public_id) {
-            await cloudinary.uploader.destroy(uploadedResource.public_id, { resource_type: uploadedResource.resource_type || 'image' }).catch(() => {});
+          if (uploadedResource) {
+            await storage.destroy(uploadedResource).catch(() => {});
           }
           failed.push({ fileName: file.originalname, error: err.message || 'Upload failed.' });
         } finally {
@@ -320,7 +313,7 @@ function paperRoutes(db, cloudinary) {
       const ref = db.collection('papers').doc(req.params.id);
       const doc = await ref.get();
       if (doc.exists) {
-        await destroyPaperFile(cloudinary, doc.data());
+        await destroyPaperFile(storage, doc.data());
         const bookmarks = await db.collection('bookmarks')
           .where('paperId', '==', req.params.id)
           .get();

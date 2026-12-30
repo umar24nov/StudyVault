@@ -14,7 +14,7 @@ function computeBadge(approvedUploads, totalDownloads) {
   return '';
 }
 
-function userRoutes(db, cloudinary) {
+function userRoutes(db, storage) {
   const router = express.Router();
 
   // GET /api/users/me — get current user's profile + stats
@@ -154,7 +154,7 @@ function userRoutes(db, cloudinary) {
         return res.status(403).json({ error: 'You can only delete your own uploads' });
       }
 
-      await destroyPaperFile(cloudinary, paper);
+      await destroyPaperFile(storage, paper);
       const bookmarks = await db.collection('bookmarks')
         .where('paperId', '==', req.params.id)
         .get();

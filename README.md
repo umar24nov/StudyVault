@@ -2,7 +2,7 @@
 
 **Built by students, for students across India.**
 
-A study resource vault — upload, browse, bookmark, and review previous year papers, notes, and guides. Built with Node.js, Express, Firebase Firestore, and Cloudinary.
+A study resource vault — upload, browse, bookmark, and review previous year papers, notes, and guides. Built with Node.js, Express, Firebase Firestore, Cloudinary, and Cloudflare R2.
 
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen)
@@ -27,7 +27,7 @@ A study resource vault — upload, browse, bookmark, and review previous year pa
 | Backend   | Node.js + Express                  |
 | Database  | Firebase Firestore                 |
 | Auth      | Firebase Auth (Google sign-in)     |
-| Storage   | Cloudinary (files & images)        |
+| Storage   | Cloudflare R2 (new uploads) + Cloudinary (existing files) |
 | Email     | Resend                             |
 | Hosting   | Vercel (frontend) + Render (API)   |
 
@@ -80,12 +80,21 @@ CLOUDINARY_CLOUD_NAME=your-cloud-name
 CLOUDINARY_API_KEY=your-api-key
 CLOUDINARY_API_SECRET=your-api-secret
 
+# Cloudflare R2 (optional; set all five to store new uploads in R2)
+R2_ACCOUNT_ID=your-cloudflare-account-id
+R2_ACCESS_KEY_ID=your-r2-access-key-id
+R2_SECRET_ACCESS_KEY=your-r2-secret-access-key
+R2_BUCKET_NAME=studyvault-pdfs
+R2_PUBLIC_BASE_URL=https://your-public-bucket-host
+
 # Resend (optional — for email notifications)
 # Sign up at https://resend.com. Sends emails for contact form, new uploads, and new reviews.
 RESEND_API_KEY=re_xxxxxxxxxxxx
 ```
 
 > **Important for `FIREBASE_PRIVATE_KEY`:** Wrap in double quotes and keep `\n` as literal characters. The server normalizes them automatically.
+
+When all five R2 variables are configured, new uploads are stored in R2. Existing Cloudinary files keep their saved URLs and remain deletable. Leave all R2 variables unset to keep new uploads on Cloudinary.
 
 ### 6. Run
 

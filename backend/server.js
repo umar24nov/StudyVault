@@ -11,8 +11,10 @@ const env = validateEnv();
 // ── Initialize services ────────────────────────────────
 const { initFirebase } = require('./config/firebase');
 const { initCloudinary } = require('./config/cloudinary');
+const { initStorage } = require('./config/storage');
 const db = initFirebase(env);
 const cloudinary = initCloudinary(env);
+const storage = initStorage(env, cloudinary);
 
 // ── Initialize Express ─────────────────────────────────
 const app = express();
@@ -55,12 +57,12 @@ const userRoutes     = require('./routes/users');
 const adminRoutes    = require('./routes/admin');
 const notificationRoutes = require('./routes/notifications');
 
-app.use('/api/papers',    paperRoutes(db, cloudinary));
+app.use('/api/papers',    paperRoutes(db, storage));
 app.use('/api/reviews',   reviewRoutes(db));
 app.use('/api/feedback',  feedbackRoutes(db));
 app.use('/api/bookmarks', bookmarkRoutes(db));
-app.use('/api/users',     userRoutes(db, cloudinary));
-app.use('/api/admin',     adminRoutes(db, cloudinary));
+app.use('/api/users',     userRoutes(db, storage));
+app.use('/api/admin',     adminRoutes(db, storage));
 app.use('/api/notifications', notificationRoutes(db));
 
 // Backward-compatible endpoints (old URL structure)

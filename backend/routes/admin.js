@@ -9,7 +9,7 @@ const { authLimiter } = require('../middleware/rateLimit');
 const { validate } = require('../middleware/validate');
 const { paperPatchSchema, rejectReasonSchema } = require('../middleware/schemas');
 
-function adminRoutes(db, cloudinary) {
+function adminRoutes(db, storage) {
   const router = express.Router();
 
   // All admin routes require Firebase Auth + admin doc in Firestore
@@ -138,7 +138,7 @@ function adminRoutes(db, cloudinary) {
       const ref = db.collection('papers').doc(req.params.id);
       const doc = await ref.get();
       if (doc.exists) {
-        await destroyPaperFile(cloudinary, doc.data());
+        await destroyPaperFile(storage, doc.data());
         const bookmarks = await db.collection('bookmarks')
           .where('paperId', '==', req.params.id)
           .get();

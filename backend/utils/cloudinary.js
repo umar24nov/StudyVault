@@ -25,6 +25,14 @@ function publicIdFromUrl(url) {
 // Best-effort deletion of the file backing a paper. Never throws.
 async function destroyPaperFile(cloudinary, paperData) {
   if (!cloudinary || !paperData) return;
+  if (typeof cloudinary.destroy === 'function') {
+    try {
+      await cloudinary.destroy(paperData);
+    } catch (err) {
+      console.error('File storage delete failed:', err.message);
+    }
+    return;
+  }
   const publicId = paperData.publicId || publicIdFromUrl(paperData.downloadURL);
   if (!publicId) return;
   try {
